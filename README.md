@@ -23,4 +23,4 @@ brand mark use neutral glyphs drawn in that script.
 
 ## Fonts
 
-Unbounded and Instrument Sans, both under the SIL Open Font License.
+Bricolage Grotesque, under the SIL Open Font License.

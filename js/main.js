@@ -28,6 +28,37 @@
   });
   window.matchMedia('(min-width: 761px)').addEventListener('change', (e) => { if (e.matches) setMenu(false); });
 
+  /* A highlight that glides to whichever link the pointer or focus is on,
+     and settles back on the section in view. Pointer screens only. */
+  const navBox = $('#nav-links');
+  const pill = document.createElement('span');
+  pill.className = 'nav__pill';
+  pill.setAttribute('aria-hidden', 'true');
+  navBox.prepend(pill);
+  const pillLinks = navLinks.slice(0, -1);
+  const finePointer = window.matchMedia('(hover: hover) and (min-width: 761px)');
+  let overNav = false;
+
+  function movePill(link) {
+    if (!link || !finePointer.matches) { pill.classList.remove('is-on'); return; }
+    const jump = !pill.classList.contains('is-on');
+    pill.classList.toggle('is-jump', jump); // appear in place rather than slide in from the left
+    pill.style.setProperty('--x', `${link.offsetLeft}px`);
+    pill.style.setProperty('--w', `${link.offsetWidth}px`);
+    if (jump) void pill.offsetWidth;
+    pill.classList.add('is-on');
+    if (jump) requestAnimationFrame(() => pill.classList.remove('is-jump'));
+  }
+  const activeLink = () => pillLinks.find((a) => a.classList.contains('is-active'));
+  pillLinks.forEach((a) => {
+    a.addEventListener('pointerenter', () => { overNav = true; movePill(a); });
+    a.addEventListener('focus', () => movePill(a));
+    a.addEventListener('blur', () => { if (!overNav) movePill(activeLink()); });
+  });
+  navLinks[navLinks.length - 1].addEventListener('pointerenter', () => { overNav = true; movePill(null); });
+  navBox.addEventListener('pointerleave', () => { overNav = false; movePill(activeLink()); });
+  window.addEventListener('resize', () => { if (pill.classList.contains('is-on')) movePill(activeLink()); });
+
   /* Mark the section in view in the nav. */
   if ('IntersectionObserver' in window) {
     const byId = new Map(navLinks.map((a) => [a.getAttribute('href').slice(1), a]));
@@ -37,6 +68,7 @@
         navLinks.forEach((a) => a.classList.remove('is-active'));
         const link = byId.get(entry.target.id);
         if (link) link.classList.add('is-active');
+        if (!overNav && !navBox.contains(document.activeElement)) movePill(activeLink());
       }
     }, { rootMargin: '-45% 0px -55% 0px' });
     $$('main > section[id]').forEach((s) => spy.observe(s));
@@ -50,6 +82,7 @@
   const cmdKey = $('#cmd-key');
   const cmdNone = $('#cmd-none');
   let matches = cmdRows;
+  let demoing = false;
 
   const query = () => cmdInput.value.trim().replace(/^\/+/, '').toLowerCase();
 
@@ -67,7 +100,7 @@
     cmdNone.hidden = !q || matches.length > 0;
     cmdKey.hidden = !cmdNone.hidden;
 
-    if (!q) cmdStatus.textContent = '';
+    if (!q || demoing) cmdStatus.textContent = '';
     else if (top) cmdStatus.textContent = `Enter opens /${top.dataset.cmd}.`;
     else cmdStatus.textContent = `No command called /${q}. Try /plugins.`;
   }
@@ -107,6 +140,40 @@
       cmdInput.focus(); // keep typing: the character lands in the input
     }
   }));
+  /* Once, shortly after load: type a command so it's clear the bar is live.
+     Any input from the visitor stops it at once. */
+  function demoCommand() {
+    const word = 'bots';
+    const stopOn = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+    let timer = 0;
+    let typed = 0;
+    const stop = () => {
+      clearTimeout(timer);
+      stopOn.forEach((ev) => window.removeEventListener(ev, stop, true));
+      window.removeEventListener('scroll', stop);
+      cmdInput.removeEventListener('focus', stop);
+      if (demoing) { demoing = false; cmdInput.value = ''; filterCommands(); }
+    };
+    const erase = () => {
+      cmdInput.value = cmdInput.value.slice(0, -1);
+      filterCommands();
+      if (cmdInput.value) timer = setTimeout(erase, 55);
+      else stop();
+    };
+    const type = () => {
+      if (window.scrollY > 40 || document.hidden) { stop(); return; }
+      demoing = true;
+      cmdInput.value = word.slice(0, ++typed);
+      filterCommands();
+      timer = typed < word.length ? setTimeout(type, 120) : setTimeout(erase, 1500);
+    };
+    stopOn.forEach((ev) => window.addEventListener(ev, stop, true));
+    window.addEventListener('scroll', stop, { passive: true });
+    cmdInput.addEventListener('focus', stop);
+    timer = setTimeout(type, 1600);
+  }
+  if (!reduceMotion.matches && !cmdInput.value) demoCommand();
+
   /* "/" from anywhere on the page jumps to the command bar. */
   document.addEventListener('keydown', (e) => {
     if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
