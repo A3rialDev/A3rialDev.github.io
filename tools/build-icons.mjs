@@ -13,6 +13,10 @@ const brands = {
   html: 'html5', css: 'css', node: 'nodedotjs', mysql: 'mysql', redis: 'redis',
   discordjs: 'discorddotjs', discord: 'discord', gradle: 'gradle', git: 'git',
   github: 'github', pterodactyl: 'pterodactyl', vercel: 'vercel', blade: 'laravel',
+  typescript: 'typescript', kotlin: 'kotlin', csharp: 'dotnet', cpp: 'cplusplus', lua: 'lua',
+  react: 'react', next: 'nextdotjs', tailwind: 'tailwindcss', vue: 'vuedotjs', svelte: 'svelte',
+  figma: 'figma', linux: 'linux', nginx: 'nginx', docker: 'docker', postgres: 'postgresql',
+  mongodb: 'mongodb', sqlite: 'sqlite', roblox: 'robloxstudio', blender: 'blender', blockbench: 'blockbench', spigot: 'spigotmc',
 };
 
 const stroke = 'fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
@@ -20,6 +24,21 @@ const glyphs = {
   // Paper: a server block. Velocity: traffic fanning out from one entry point.
   paper: `<g ${stroke}><path d="M12 2.8 20 7v10l-8 4.2L4 17V7z"/><path d="M4 7l8 4.2L20 7M12 11.2v10"/></g>`,
   velocity: `<g ${stroke}><path d="M3 12h7"/><path d="M10 12c3 0 3-6 7-6h4M10 12c3 0 3 6 7 6h4M10 12h11"/></g>`,
+  // Photoshop has no simple-icons mark; a plain "Ps" tile stands in.
+  photoshop: `<g ${stroke}><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7.5 16V8h2.3a2.4 2.4 0 0 1 0 4.8H7.5M16.8 11.4c-.5-.5-1.1-.7-1.8-.7-1 0-1.6.5-1.6 1.2 0 1.7 3.6.8 3.6 2.7 0 .8-.7 1.4-1.9 1.4-.8 0-1.5-.3-2-.8"/></g>`,
+  design: `<g ${stroke}><path d="M4 20l1.2-4.6L16.5 4.1a1.6 1.6 0 0 1 2.3 0l1.1 1.1a1.6 1.6 0 0 1 0 2.3L8.6 18.8z"/><path d="M14.5 6.1l3.4 3.4"/></g>`,
+  // Minecraft and Discord libraries have no brand marks; these are neutral glyphs.
+  folia: `<g ${stroke}><path d="M5 19c0-8 5-14 14-14 0 9-5 14-14 14z"/><path d="M5 19 14 10"/></g>`,
+  bungee: `<g ${stroke}><path d="M21 12h-7"/><path d="M14 12c-3 0-3-6-7-6H3M14 12c-3 0-3 6-7 6H3M14 12H3"/></g>`,
+  shield: `<g ${stroke}><path d="M12 3 5 6v5.5c0 4.4 2.9 7.6 7 9.5 4.1-1.9 7-5.1 7-9.5V6z"/><path d="m9 12 2.2 2.2L15 10.4"/></g>`,
+  key: `<g ${stroke}><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3M14 9l2 2"/></g>`,
+  braces: `<g ${stroke}><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-.8 3-2 3 1.200 0 2 1.500 2 3v2c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2c0 1.500.800 3 2 3-1.200 0-2 1.500-2 3v2c0 2-1 3-3 3"/><path d="M10 15l4-6"/></g>`,
+  packet: `<g ${stroke}><rect x="3" y="7" width="10" height="10" rx="1.500"/><path d="M16 9h5M16 12h3M16 15h5"/></g>`,
+  vault: `<g ${stroke}><rect x="3" y="4" width="18" height="15" rx="2"/><circle cx="12" cy="11.500" r="3.500"/><path d="M12 8v1.500M12 13.500V15M7 19v2M17 19v2"/></g>`,
+  chat: `<g ${stroke}><path d="M4 5h16v11H10l-4 4v-4H4z"/><path d="M8 9h8M8 12h5"/></g>`,
+  slash: `<g ${stroke}><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m10 16 4-8"/></g>`,
+  webhook: `<g ${stroke}><circle cx="12" cy="6" r="2.500"/><circle cx="5.500" cy="17" r="2.500"/><circle cx="18.500" cy="17" r="2.500"/><path d="m10.800 8.200-4 6.500M13.300 8.200l3.900 6.600M8 17h8"/></g>`,
+  mail: `<g ${stroke}><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.500 7 8.500 6 8.500-6"/></g>`,
   arrow: `<g ${stroke}><path d="M5 12h14M13 6l6 6-6 6"/></g>`,
   down: `<g ${stroke}><path d="M12 5v14M6 13l6 6 6-6"/></g>`,
   copy: `<g ${stroke}><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></g>`,
