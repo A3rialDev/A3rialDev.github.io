@@ -3,413 +3,332 @@
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const clamp = (n, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const root = document.documentElement;
 
-  document.documentElement.classList.add('js');
-
-  /* ---------- Navigation ---------- */
+  /* ---------- Menu ---------- */
   const nav = $('#nav');
   const toggle = $('#nav-toggle');
-  const links = $$('#nav-links a');
+  const navLinks = $$('#nav-links a');
 
-  const setMenu = (open) => {
+  function setMenu(open) {
     nav.classList.toggle('is-open', open);
+    root.classList.toggle('menu-open', open);
     toggle.setAttribute('aria-expanded', String(open));
-  };
+  }
   toggle.addEventListener('click', () => setMenu(!nav.classList.contains('is-open')));
-  links.forEach((a) => a.addEventListener('click', () => setMenu(false)));
+  navLinks.forEach((a) => a.addEventListener('click', () => setMenu(false)));
+  $('.brand').addEventListener('click', () => setMenu(false));
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && nav.classList.contains('is-open')) {
       setMenu(false);
       toggle.focus();
     }
   });
+  window.matchMedia('(min-width: 761px)').addEventListener('change', (e) => { if (e.matches) setMenu(false); });
 
-  // Highlight the link of the section that crosses the upper part of the viewport.
-  const byId = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
-  const spy = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      links.forEach((a) => a.classList.remove('is-active'));
-      byId.get(entry.target.id)?.classList.add('is-active');
-    }
-  }, { rootMargin: '-30% 0px -65% 0px' });
-  $$('main > section[id]').forEach((s) => spy.observe(s));
-
-  /* ---------- Scroll: nav state, segmented progress, missed reveals ---------- */
-  const progress = $('#progress');
-  const SEGMENTS = 32;
-  const revealEls = $$('.reveal');
-  let revealIO = null;
-  let ticking = false;
-
-  const reveal = (el, delay = 0) => {
-    el.style.setProperty('--d', `${delay}ms`);
-    el.classList.add('is-in');
-    revealIO?.unobserve(el);
-    // Once the entrance has played, hand the element back to its own transitions.
-    setTimeout(() => el.classList.remove('reveal'), 900 + delay);
-  };
-
-  const onScroll = () => {
-    ticking = false;
-    const y = window.scrollY;
-    nav.classList.toggle('is-stuck', y > 8);
-
-    const max = document.documentElement.scrollHeight - window.innerHeight;
-    const lit = max > 0 ? Math.round(clamp(y / max, 0, 1) * SEGMENTS) : 0;
-    progress.style.setProperty('--p', `${(lit / SEGMENTS) * 100}%`);
-
-    // A jump (anchor link, End key) can pass elements without them ever
-    // intersecting. Anything already above the viewport is shown outright.
-    for (const el of revealEls) {
-      if (!el.classList.contains('is-in') && el.getBoundingClientRect().bottom < 0) reveal(el);
-    }
-  };
-  window.addEventListener('scroll', () => {
-    if (ticking) return;
-    ticking = true;
-    requestAnimationFrame(onScroll);
-  }, { passive: true });
-  window.addEventListener('resize', onScroll);
-  onScroll();
-
-  /* ---------- Scroll reveal ---------- */
-  if (reduceMotion.matches || !('IntersectionObserver' in window)) {
-    revealEls.forEach((el) => el.classList.add('is-in'));
-  } else {
-    revealIO = new IntersectionObserver((entries) => {
-      // Stagger siblings that enter together.
-      entries.filter((e) => e.isIntersecting).forEach((entry, i) => reveal(entry.target, i * 70));
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
-    revealEls.forEach((el) => revealIO.observe(el));
+  /* Mark the section in view in the nav. */
+  if ('IntersectionObserver' in window) {
+    const byId = new Map(navLinks.map((a) => [a.getAttribute('href').slice(1), a]));
+    const spy = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        navLinks.forEach((a) => a.classList.remove('is-active'));
+        const link = byId.get(entry.target.id);
+        if (link) link.classList.add('is-active');
+      }
+    }, { rootMargin: '-45% 0px -55% 0px' });
+    $$('main > section[id]').forEach((s) => spy.observe(s));
   }
 
-  /* ---------- Hero: wordmark letters ---------- */
-  // Each letter gets its own span so CSS can scan them in one after another.
-  if (!reduceMotion.matches) {
-    let index = 0;
-    $$('.wordmark > span').forEach((part) => {
-      const text = part.textContent;
-      part.textContent = '';
-      for (const char of text) {
-        const span = document.createElement('span');
-        span.className = 'ch';
-        span.style.setProperty('--i', index++);
-        span.textContent = char;
-        part.appendChild(span);
-      }
+  /* ---------- Command bar ---------- */
+  const cmdForm = $('#cmd-form');
+  const cmdInput = $('#cmd-input');
+  const cmdRows = $$('#cmd-list a');
+  const cmdStatus = $('#cmd-status');
+  const cmdKey = $('#cmd-key');
+  const cmdNone = $('#cmd-none');
+  let matches = cmdRows;
+
+  const query = () => cmdInput.value.trim().replace(/^\/+/, '').toLowerCase();
+
+  function filterCommands() {
+    const q = query();
+    const starts = cmdRows.filter((a) => a.dataset.cmd.startsWith(q));
+    const loose = cmdRows.filter((a) => !starts.includes(a) && a.textContent.toLowerCase().includes(q));
+    matches = q ? [...starts, ...loose] : cmdRows;
+    const top = q ? matches[0] : null;
+
+    cmdRows.forEach((a) => {
+      a.classList.toggle('is-dim', Boolean(q) && !matches.includes(a));
+      a.classList.toggle('is-top', a === top);
     });
+    cmdNone.hidden = !q || matches.length > 0;
+    cmdKey.hidden = !cmdNone.hidden;
+
+    if (!q) cmdStatus.textContent = '';
+    else if (top) cmdStatus.textContent = `Enter opens /${top.dataset.cmd}.`;
+    else cmdStatus.textContent = `No command called /${q}. Try /plugins.`;
   }
 
-  /* ---------- Hero: typed specialism line ---------- */
-  const roleEl = $('#role-text');
-  const ROLES = ['Minecraft plugin developer', 'Discord bot developer', 'Website developer'];
-  if (!reduceMotion.matches) {
-    let role = 0;
-    let length = ROLES[0].length;
-    let deleting = true;
-    const step = () => {
-      const word = ROLES[role];
-      if (deleting) {
-        length -= 1;
-        if (length === 0) {
-          deleting = false;
-          role = (role + 1) % ROLES.length;
-        }
-      } else {
-        length += 1;
-        if (length === ROLES[role].length) deleting = true;
-      }
-      roleEl.textContent = (deleting ? word : ROLES[role]).slice(0, length);
-      const pause = deleting && length === ROLES[role].length ? 2200 : deleting ? 26 : 62;
-      setTimeout(step, document.hidden ? 1000 : pause);
-    };
-    setTimeout(step, 3200);
+  function runCommand(link) {
+    cmdInput.value = '';
+    filterCommands();
+    cmdInput.blur();
+    link.click();
   }
 
-  /* ---------- Hero: portrait tilt ---------- */
+  cmdInput.addEventListener('input', filterCommands);
+  cmdForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (query() && matches[0]) runCommand(matches[0]);
+  });
+  cmdInput.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' && matches[0]) {
+      e.preventDefault();
+      matches[0].focus();
+    } else if (e.key === 'Escape' && cmdInput.value) {
+      e.stopPropagation();
+      cmdInput.value = '';
+      filterCommands();
+    }
+  });
+  cmdRows.forEach((a) => a.addEventListener('keydown', (e) => {
+    const list = matches.length ? matches : cmdRows;
+    const at = list.indexOf(a);
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      (list[at + 1] || list[0]).focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      (at > 0 ? list[at - 1] : cmdInput).focus();
+    } else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      cmdInput.focus(); // keep typing: the character lands in the input
+    }
+  }));
+  /* "/" from anywhere on the page jumps to the command bar. */
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.closest('input, textarea, [contenteditable]')) return;
+    e.preventDefault();
+    setMenu(false);
+    cmdInput.focus();
+  });
+
+  /* ---------- Hero stripes ---------- */
+  /* The banner's diagonal bars, drifting. Drawn at half resolution with plain
+     rectangles so it stays cheap; paused when the hero is off screen. */
+  const canvas = $('#stripes');
   const hero = $('.hero');
-  const portrait = $('#portrait');
-  const tilt = { rx: 0, ry: 0, tx: 0, ty: 0, raf: 0 };
-  const tiltFrame = () => {
-    tilt.rx += (tilt.tx - tilt.rx) * 0.1;
-    tilt.ry += (tilt.ty - tilt.ry) * 0.1;
-    portrait.style.setProperty('--rx', `${tilt.rx.toFixed(2)}deg`);
-    portrait.style.setProperty('--ry', `${tilt.ry.toFixed(2)}deg`);
-    portrait.style.setProperty('--bx', (-tilt.ry * 0.9).toFixed(2));
-    portrait.style.setProperty('--by', (tilt.rx * 0.9).toFixed(2));
-    const settled = Math.abs(tilt.tx - tilt.rx) < 0.02 && Math.abs(tilt.ty - tilt.ry) < 0.02;
-    tilt.raf = settled ? 0 : requestAnimationFrame(tiltFrame);
-  };
-  const setTilt = (rx, ry) => {
-    tilt.tx = rx; tilt.ty = ry;
-    if (!tilt.raf) tilt.raf = requestAnimationFrame(tiltFrame);
-  };
-
-  /* ---------- Hero: stripe field ---------- */
-  // The banner's diagonal stripes, drawn live: they drift slowly, breathe, and
-  // the bands nearest the pointer light up. Drawn only while the hero is visible.
-  const canvas = $('#field');
   const ctx = canvas.getContext('2d');
   const ANGLE = (-32 * Math.PI) / 180;
-  const SIN = Math.sin(ANGLE), COS = Math.cos(ANGLE);
+  const SIN = Math.sin(ANGLE);
+  const COS = Math.cos(ANGLE);
   const PERIOD = 520;
-  const BANDS = [
-    { y: 0, h: 56 }, { y: 122, h: 24 }, { y: 196, h: 80 }, { y: 334, h: 32 }, { y: 412, h: 58 },
-  ];
-  const field = { w: 0, h: 0, raf: 0, visible: true, px: 0, py: 0, active: false, glow: 0 };
+  const SCALE = 0.5;
+  const BANDS = [{ y: 0, h: 56 }, { y: 122, h: 24 }, { y: 196, h: 80 }, { y: 334, h: 32 }, { y: 412, h: 58 }];
+  const field = { w: 0, h: 0, raf: 0, glow: 0, over: false, px: 0, py: 0, seen: true };
 
-  const sizeField = () => {
-    const r = canvas.getBoundingClientRect();
-    // Half resolution: a quarter of the pixels, and the upscale softens the edges.
-    const scale = 0.5;
-    field.w = r.width; field.h = r.height;
-    canvas.width = Math.max(1, Math.round(r.width * scale));
-    canvas.height = Math.max(1, Math.round(r.height * scale));
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    if (!field.raf) drawField(0);
-  };
-
-  const drawField = (t) => {
+  function drawField(t) {
     const { w, h } = field;
-    const span = Math.hypot(w, h);
+    const span = Math.hypot(w, h) + PERIOD;
     ctx.clearRect(0, 0, w, h);
     ctx.save();
     ctx.translate(w / 2, h / 2);
     ctx.rotate(ANGLE);
 
     const paint = ctx.createLinearGradient(-span / 2, 0, span / 2, 0);
-    paint.addColorStop(0, '#22e0ff');
-    paint.addColorStop(0.32, '#1f66ff');
-    paint.addColorStop(0.68, '#0c2ea6');
+    paint.addColorStop(0, '#34e3ff');
+    paint.addColorStop(0.36, '#1f66ff');
+    paint.addColorStop(0.7, '#0c2ea6');
     paint.addColorStop(1, '#1f66ff');
     ctx.fillStyle = paint;
 
-    // Pointer position along the axis that runs across the stripes.
-    field.glow += ((field.active ? 1 : 0) - field.glow) * 0.08;
-    const pointerAcross = -(field.px - w / 2) * SIN + (field.py - h / 2) * COS;
+    field.glow += ((field.over ? 1 : 0) - field.glow) * 0.06;
+    const pointer = -(field.px - w / 2) * SIN + (field.py - h / 2) * COS;
     const drift = (t * 0.014) % PERIOD;
 
     for (let base = -span / 2 - PERIOD; base < span / 2; base += PERIOD) {
-      for (const band of BANDS) {
+      BANDS.forEach((band, i) => {
         const y = base + band.y + drift;
-        const centre = y + band.h / 2;
-        const near = field.glow * Math.max(0, 1 - Math.abs(centre - pointerAcross) / 170) ** 2;
-        const breathe = Math.sin(t * 0.0007 + centre * 0.011) * 0.5 + 0.5;
-        const alpha = Math.min(1, 0.32 + breathe * 0.2 + near * 0.5);
-        // Two wide, faint passes stand in for a glow; then the band itself.
-        ctx.globalAlpha = alpha * (0.1 + near * 0.12);
+        const near = field.glow * Math.max(0, 1 - Math.abs(y + band.h / 2 - pointer) / 170) ** 2;
+        const breathe = 0.5 + 0.5 * Math.sin(t * 0.0006 + i * 1.7);
+        const alpha = Math.min(1, 0.4 + breathe * 0.2 + near * 0.4);
+        ctx.globalAlpha = alpha * 0.1;
         ctx.fillRect(-span / 2, y - 22, span, band.h + 44);
-        ctx.globalAlpha = alpha * (0.18 + near * 0.14);
+        ctx.globalAlpha = alpha * 0.18;
         ctx.fillRect(-span / 2, y - 9, span, band.h + 18);
         ctx.globalAlpha = alpha;
-        ctx.fillRect(-span / 2, y - near * 3, span, band.h + near * 6);
-      }
+        ctx.fillRect(-span / 2, y, span, band.h);
+      });
     }
     ctx.restore();
-  };
-
-  const fieldLoop = (t) => {
-    drawField(t);
-    field.raf = requestAnimationFrame(fieldLoop);
-  };
-  const startField = () => {
-    if (!field.raf && field.visible && !document.hidden && !reduceMotion.matches) field.raf = requestAnimationFrame(fieldLoop);
-  };
-  const stopField = () => { cancelAnimationFrame(field.raf); field.raf = 0; };
-
-  hero.addEventListener('pointermove', (e) => {
-    const r = canvas.getBoundingClientRect();
-    field.px = e.clientX - r.left;
-    field.py = e.clientY - r.top;
-    field.active = true;
-
-    if (e.pointerType !== 'mouse' || reduceMotion.matches) return;
-    const p = portrait.getBoundingClientRect();
-    const nx = clamp((e.clientX - (p.left + p.width / 2)) / 520, -1, 1);
-    const ny = clamp((e.clientY - (p.top + p.height / 2)) / 420, -1, 1);
-    setTilt(-ny * 8, nx * 11);
-  });
-  hero.addEventListener('pointerleave', () => { field.active = false; setTilt(0, 0); });
-
-  new IntersectionObserver(([entry]) => {
-    field.visible = entry.isIntersecting;
-    field.visible ? startField() : stopField();
-  }).observe(hero);
-  document.addEventListener('visibilitychange', () => (document.hidden ? stopField() : startField()));
-  reduceMotion.addEventListener('change', () => { stopField(); reduceMotion.matches ? drawField(0) : startField(); });
-  window.addEventListener('resize', sizeField);
-  sizeField();
-  startField();
-
-  /* ---------- Skills ---------- */
-  $$('.stack__group').forEach((group) => {
-    $$('li', group).forEach((tile, i) => {
-      tile.style.setProperty('--i', i);
-      if (tile.hasAttribute('data-shipped')) {
-        const note = document.createElement('span');
-        note.className = 'visually-hidden';
-        note.textContent = ' (in the featured project)';
-        tile.appendChild(note);
-      }
-    });
-  });
-
-  const stack = $('#stack');
-  const shippedToggle = $('#shipped-toggle');
-  shippedToggle.addEventListener('click', () => {
-    const on = shippedToggle.getAttribute('aria-pressed') !== 'true';
-    shippedToggle.setAttribute('aria-pressed', String(on));
-    stack.classList.toggle('only-shipped', on);
-  });
-
-  /* ---------- Project preview: tabs ---------- */
-  const tabs = $$('[role="tab"]');
-  const selectTab = (tab, focus = false) => {
-    tabs.forEach((t) => {
-      const on = t === tab;
-      t.setAttribute('aria-selected', String(on));
-      t.tabIndex = on ? 0 : -1;
-      $('#' + t.getAttribute('aria-controls')).hidden = !on;
-    });
-    if (focus) tab.focus();
-  };
-  tabs.forEach((tab, i) => {
-    tab.addEventListener('click', () => selectTab(tab));
-    tab.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      e.preventDefault();
-      const dir = e.key === 'ArrowRight' ? 1 : -1;
-      selectTab(tabs[(i + dir + tabs.length) % tabs.length], true);
-    });
-  });
-
-  /* ---------- Project preview: architecture notes ---------- */
-  const note = $('#arch-note');
-  const nodes = $$('#arch .node');
-  const showNode = (node) => {
-    nodes.forEach((n) => n.classList.toggle('is-on', n === node));
-    note.textContent = node.dataset.note;
-  };
-  nodes.forEach((node) => {
-    node.addEventListener('click', () => showNode(node));
-    node.addEventListener('focus', () => showNode(node));
-    node.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') showNode(node); });
-  });
-
-  /* ---------- Project: stats count up once ---------- */
-  const stats = $('#stats');
-  if (!reduceMotion.matches && 'IntersectionObserver' in window) {
-    const counters = $$('[data-count]', stats);
-    const statsIO = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      statsIO.disconnect();
-      const start = performance.now();
-      const DURATION = 1100;
-      const tick = (now) => {
-        const k = clamp((now - start) / DURATION, 0, 1);
-        const eased = 1 - (1 - k) ** 3;
-        for (const el of counters) el.textContent = Math.round(Number(el.dataset.count) * eased);
-        if (k < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    }, { threshold: 0.4 });
-    statsIO.observe(stats);
   }
 
-  /* ---------- Cards: pointer-follow highlight ---------- */
-  $$('.part').forEach((card) => {
-    card.addEventListener('pointermove', (e) => {
-      const r = card.getBoundingClientRect();
-      card.style.setProperty('--mx', `${e.clientX - r.left}px`);
-      card.style.setProperty('--my', `${e.clientY - r.top}px`);
-    });
+  function loop(t) {
+    drawField(t);
+    field.raf = requestAnimationFrame(loop);
+  }
+  function syncField() {
+    const run = field.seen && !document.hidden && !reduceMotion.matches;
+    if (run && !field.raf) field.raf = requestAnimationFrame(loop);
+    if (!run && field.raf) { cancelAnimationFrame(field.raf); field.raf = 0; }
+  }
+  function sizeField() {
+    const r = hero.getBoundingClientRect();
+    field.w = r.width;
+    field.h = r.height;
+    canvas.width = Math.round(r.width * SCALE);
+    canvas.height = Math.round(r.height * SCALE);
+    ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+    if (!field.raf) drawField(0);
+  }
+
+  sizeField();
+  if ('ResizeObserver' in window) new ResizeObserver(sizeField).observe(hero);
+  else window.addEventListener('resize', sizeField);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => { field.seen = entry.isIntersecting; syncField(); }).observe(hero);
+  }
+  document.addEventListener('visibilitychange', syncField);
+  reduceMotion.addEventListener('change', syncField);
+  hero.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    const r = hero.getBoundingClientRect();
+    field.px = e.clientX - r.left;
+    field.py = e.clientY - r.top;
+    field.over = true;
   });
+  hero.addEventListener('pointerleave', () => { field.over = false; });
+  syncField();
+
+  /* ---------- Scroll: nav state, stripe bands, walkthrough ---------- */
+  const sweeps = $$('[data-sweep]');
+  const tour = $('#tour');
+  const rail = $('.layers__rail i');
+  const steps = $$('.tour__steps > li');
+  let queued = false;
+
+  function onScroll() {
+    queued = false;
+    const vh = window.innerHeight;
+    nav.classList.toggle('is-stuck', window.scrollY > 8);
+
+    /* 1. Stripe bands: --t goes 0 to 1 while a band crosses the viewport. */
+    if (!reduceMotion.matches) {
+      for (const el of sweeps) {
+        const r = el.getBoundingClientRect();
+        if (r.bottom < -80 || r.top > vh + 80) continue;
+        el.style.setProperty('--t', clamp((vh - r.top) / (vh + r.height)).toFixed(4));
+      }
+    }
+
+    /* 2. Walkthrough: which step sits on the reading line, and how far the
+       rail has filled. On narrow screens the figure is pinned under the nav,
+       so the line is measured from below it. */
+    const figure = tour.firstElementChild.getBoundingClientRect();
+    const pinnedTop = figure.width > tour.clientWidth * 0.9;
+    const line = pinnedTop ? figure.bottom + (vh - figure.bottom) * 0.42 : vh * 0.5;
+    let step = 0;
+    let progress = 0;
+    steps.forEach((li, i) => {
+      const r = li.getBoundingClientRect();
+      if (r.top <= line) {
+        step = i;
+        progress = (i + clamp((line - r.top) / r.height)) / steps.length;
+      }
+    });
+    if (tour.dataset.step !== String(step)) tour.dataset.step = String(step);
+    rail.style.setProperty('--p', progress.toFixed(4));
+  }
+  function queueScroll() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(onScroll);
+  }
+  window.addEventListener('scroll', queueScroll, { passive: true });
+  window.addEventListener('resize', queueScroll);
+  onScroll();
 
   /* ---------- Copy buttons ---------- */
   const copyStatus = $('#copy-status');
 
-  const copyText = async (text) => {
-    if (navigator.clipboard && window.isSecureContext) {
-      try {
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(text);
-        return;
-      } catch {
-        // Permission denied (embedded views, some browsers): try the old way.
+        return true;
       }
-    }
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.setAttribute('readonly', '');
-    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
-    document.body.appendChild(ta);
-    ta.select();
-    const ok = document.execCommand('copy');
-    ta.remove();
-    if (!ok) throw new Error('copy failed');
-  };
+    } catch (err) { /* fall through to the selection method */ }
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(area);
+    area.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+    area.remove();
+    return ok;
+  }
 
-  $$('[data-copy]').forEach((button) => {
-    const label = $('span', button);
-    const icon = $('use', button);
-    const idle = label.textContent;
-    let timer;
-    button.addEventListener('click', async () => {
+  $$('[data-copy]').forEach((btn) => {
+    let timer = 0;
+    btn.addEventListener('click', async () => {
+      const ok = await copyText(btn.dataset.copy);
+      btn.textContent = ok ? 'Copied' : 'Copy failed';
+      btn.classList.toggle('is-done', ok);
+      copyStatus.textContent = ok
+        ? `${btn.dataset.copyName} copied to clipboard.`
+        : `Could not copy. The ${btn.dataset.copyName} is ${btn.dataset.copy}.`;
       clearTimeout(timer);
-      const { copy: value, copyName: name } = button.dataset;
-      try {
-        await copyText(value);
-        button.classList.add('is-done');
-        label.textContent = 'Copied';
-        icon?.setAttribute('href', 'assets/icons.svg#check');
-        copyStatus.textContent = `${name} copied to clipboard.`;
-      } catch {
-        label.textContent = 'Copy blocked';
-        copyStatus.textContent = `Copying is blocked in this browser. The ${name} is ${value}.`;
-      }
       timer = setTimeout(() => {
-        button.classList.remove('is-done');
-        label.textContent = idle;
-        icon?.setAttribute('href', 'assets/icons.svg#copy');
-        copyStatus.textContent = '';
+        btn.textContent = btn.dataset.idle;
+        btn.classList.remove('is-done');
       }, 2200);
     });
   });
 
   /* ---------- Email form ---------- */
-  // Disabled until the form's data-endpoint names a service to POST to.
+  /* Disabled until the form's data-endpoint holds a form-to-email URL. */
   const form = $('#contact-form');
-  const endpoint = form.dataset.endpoint.trim();
+  const endpoint = (form.dataset.endpoint || '').trim();
   const formStatus = $('#form-status');
+  const submit = $('#form-submit');
 
   if (!endpoint) {
     form.addEventListener('submit', (e) => e.preventDefault());
   } else {
     $('#form-fields').disabled = false;
     $('#form-chip').hidden = true;
-    $('#form-note').textContent = 'Fill this in and it lands in my inbox.';
-    $('#form-submit').textContent = 'Send message';
+    $('#form-note').textContent = 'Goes to my email. Discord is still the faster way to reach me.';
+    submit.textContent = 'Send message';
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      formStatus.className = 'form__status';
       if (!form.checkValidity()) {
-        form.reportValidity();
+        formStatus.classList.add('is-error');
+        formStatus.textContent = 'Fill in your name, a way to reach you and a message.';
+        const bad = $(':invalid', $('#form-fields'));
+        if (bad) bad.focus();
         return;
       }
-      formStatus.className = 'form__status';
-      formStatus.textContent = 'Sending…';
+      submit.disabled = true;
+      submit.textContent = 'Sending';
       try {
         const res = await fetch(endpoint, { method: 'POST', headers: { Accept: 'application/json' }, body: new FormData(form) });
         if (!res.ok) throw new Error(String(res.status));
         form.reset();
         formStatus.classList.add('is-ok');
-        formStatus.textContent = 'Sent. I will get back to you.';
-      } catch {
+        formStatus.textContent = 'Message sent.';
+      } catch (err) {
         formStatus.classList.add('is-error');
-        formStatus.textContent = 'That did not send. Message me on Discord instead.';
+        formStatus.textContent = 'The message was not sent. Try again, or message me on Discord.';
       }
+      submit.disabled = false;
+      submit.textContent = 'Send message';
     });
   }
 })();

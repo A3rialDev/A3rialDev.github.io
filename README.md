@@ -4,8 +4,8 @@ Static site, no build step. Serve the folder with any static server.
 
 - `index.html` — all content
 - `css/styles.css` — fonts and design tokens at the top, then one block per section
-- `js/main.js` — navigation, scroll progress, reveals, hero stripes and portrait tilt, skills toggle, project preview, copy buttons, email form
-- `assets/` — avatar and banner (AVIF/WebP), self-hosted fonts, icon sprite
+- `js/main.js` — menu, command bar, hero stripes, the two scroll animations (stripe bands and the RarUtils walkthrough), copy buttons, email form
+- `assets/` — avatar (AVIF/WebP), share image, self-hosted fonts, icon sprite
 
 ## Turning on the email form
 
@@ -23,4 +23,4 @@ brand mark use neutral glyphs drawn in that script.
 
 ## Fonts
 
-Geist, Geist Mono and Pixelify Sans, all under the SIL Open Font License.
+Unbounded and Instrument Sans, both under the SIL Open Font License.
