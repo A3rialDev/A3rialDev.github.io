@@ -133,27 +133,19 @@
           <span>Plugins, proxies, Discord bots and websites. Open to new projects.</span>
         </p>
 
-        <!-- Command bar. The rows are plain links, so it works without script;
-             the script adds filtering and keyboard control. -->
-        <div class="cmd" id="cmd">
-          <form class="cmd__form" id="cmd-form" role="search" autocomplete="off">
-            <label class="visually-hidden" for="cmd-input">Type a command</label>
-            <span class="cmd__slash" aria-hidden="true">/</span>
-            <input class="cmd__input" id="cmd-input" type="text" inputmode="text" enterkeyhint="go"
-                   placeholder="type a command" spellcheck="false" autocapitalize="off"
-                   aria-controls="cmd-list" aria-describedby="cmd-status">
-            <kbd class="cmd__key" id="cmd-key" aria-hidden="true">Enter</kbd>
-            <span class="cmd__none" id="cmd-none" aria-hidden="true" hidden>No such command</span>
-          </form>
-          <ul class="cmd__list" id="cmd-list">
-            <li><a href="#work" data-cmd="rarutils"><b>/rarutils</b><span>A whole network, built solo</span></a></li>
-            <li><a href="#plugins" data-cmd="plugins"><b>/plugins</b><span>Minecraft plugins</span></a></li>
-            <li><a href="#bots" data-cmd="bots"><b>/bots</b><span>Discord bots and integrations</span></a></li>
-            <li><a href="#sites" data-cmd="sites"><b>/sites</b><span>Websites</span></a></li>
-            <li><a href="#contact" data-cmd="contact"><b>/contact</b><span>Message me on Discord</span></a></li>
-          </ul>
-          <p class="visually-hidden" id="cmd-status" role="status" aria-live="polite"></p>
+        <div class="hero__cta">
+          <a class="btn btn--solid btn--go" href="#work"><span>See what I built</span></a>
+          <a class="btn" href="#contact">
+            <svg class="i" aria-hidden="true"><use href="assets/icons.svg#discord"/></svg>
+            Message me on Discord
+          </a>
         </div>
+
+        <ul class="hero__lanes" aria-label="What I build">
+          <li><a href="#plugins">Minecraft plugins</a></li>
+          <li><a href="#bots">Discord bots</a></li>
+          <li><a href="#sites">Websites</a></li>
+        </ul>
       </div>
     </section>
 
@@ -224,7 +216,7 @@
     </section>
 
     <!-- Stripe bands that slide as the page scrolls -->
-    <div class="sweep" data-sweep aria-hidden="true"><i></i><i></i><i><b>/plugins /bots /sites /rarutils /contact /plugins /bots /sites /rarutils /contact /plugins /bots /sites /rarutils /contact</b></i><i></i><i><b>/plugins /bots /sites /rarutils /contact /plugins /bots /sites /rarutils /contact /plugins /bots /sites /rarutils /contact</b></i></div>
+    <div class="sweep" data-sweep aria-hidden="true"><i></i><i></i><i><b>Minecraft plugins / Discord bots / Websites / Minecraft plugins / Discord bots / Websites / Minecraft plugins / Discord bots / Websites / Minecraft plugins / Discord bots / Websites</b></i><i></i><i><b>Minecraft plugins / Discord bots / Websites / Minecraft plugins / Discord bots / Websites / Minecraft plugins / Discord bots / Websites / Minecraft plugins / Discord bots / Websites</b></i></div>
 
     <!-- What I build -->
     <section class="build" id="build" aria-labelledby="build-title">
@@ -377,22 +369,31 @@
           <h2 class="h2" id="contact-title">Message me on Discord</h2>
           <p class="contact__lede">It's my main contact and where I reply fastest. The button opens my profile, where you can add me or send a message.</p>
 
-          <div class="contact__actions">
-            <a class="btn btn--solid" href="https://discord.com/users/1096550642144776265" target="_blank" rel="noopener noreferrer">
-              <svg class="i" aria-hidden="true"><use href="assets/icons.svg#discord"/></svg>
-              Open my Discord profile
-            </a>
-            <button class="btn" type="button" data-copy="A3rialDev" data-copy-name="Discord handle" data-idle="Copy my handle">Copy my handle</button>
-          </div>
-
-          <dl class="contact__ids">
-            <div><dt>Handle</dt><dd>A3rialDev</dd></div>
-            <div>
-              <dt>User ID</dt>
-              <dd>1096550642144776265 <button class="textbtn" type="button" data-copy="1096550642144776265" data-copy-name="Discord user ID" data-idle="Copy">Copy</button></dd>
+          <!-- My Discord profile, laid out the way the app shows it. Nothing here is live data. -->
+          <article class="dcard" aria-labelledby="dcard-name">
+            <div class="dcard__banner" aria-hidden="true"></div>
+            <img class="dcard__avatar" src="assets/avatar-320.webp" alt="" width="92" height="92" loading="lazy" decoding="async">
+            <div class="dcard__body">
+              <h3 id="dcard-name">DenisDEV</h3>
+              <p class="dcard__handle">A3rialDev</p>
+              <div class="dcard__box">
+                <h4>About me</h4>
+                <p>I build Minecraft plugins, Discord bots and websites.</p>
+                <h4>Connections</h4>
+                <a class="dcard__link" href="https://github.com/A3rialDev" target="_blank" rel="noopener noreferrer">
+                  <svg class="i" aria-hidden="true"><use href="assets/icons.svg#github"/></svg>
+                  <span>A3rialDev</span><small>GitHub</small>
+                </a>
+              </div>
+              <div class="dcard__actions">
+                <a class="btn btn--solid" href="https://discord.com/users/1096550642144776265" target="_blank" rel="noopener noreferrer">
+                  <svg class="i" aria-hidden="true"><use href="assets/icons.svg#discord"/></svg>
+                  Open my Discord profile
+                </a>
+                <button class="btn" type="button" data-copy="A3rialDev" data-copy-name="Discord handle" data-idle="Copy my handle">Copy my handle</button>
+              </div>
             </div>
-            <div><dt>GitHub</dt><dd><a href="https://github.com/A3rialDev" target="_blank" rel="noopener noreferrer">A3rialDev</a></dd></div>
-          </dl>
+          </article>
         </div>
 
         <!--
@@ -451,11 +452,6 @@
           <li><a href="https://github.com/A3rialDev" target="_blank" rel="noopener noreferrer">GitHub</a></li>
           <li><button class="footer__copy" type="button" data-copy="A3rialDev" data-copy-name="Discord handle" data-idle="Copy my handle">Copy my handle</button></li>
         </ul>
-      </div>
-
-      <div class="footer__col footer__tip">
-        <h2>Shortcut</h2>
-        <p>Press <kbd>/</kbd> anywhere on this page to jump to the command bar.</p>
       </div>
     </div>
 
