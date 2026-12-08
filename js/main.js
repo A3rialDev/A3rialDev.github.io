@@ -12,13 +12,39 @@
   const toggle = $('#nav-toggle');
   const navLinks = $$('#nav-links a');
 
+  const menu = $('#nav-menu');
+  const toggleLabel = $('#nav-toggle-label');
+  const behind = [$('#main'), $('.footer')];
+  const isOpen = () => nav.classList.contains('is-open');
+
   function setMenu(open) {
+    if (open === isOpen()) return;
     nav.classList.toggle('is-open', open);
     root.classList.toggle('menu-open', open);
     toggle.setAttribute('aria-expanded', String(open));
+    toggleLabel.textContent = open ? 'Close menu' : 'Open menu';
+    behind.forEach((el) => { el.inert = open; }); // the page behind can't be tabbed into or tapped
+    if (open) menu.scrollTop = 0;
   }
-  toggle.addEventListener('click', () => setMenu(!nav.classList.contains('is-open')));
+  toggle.addEventListener('click', () => setMenu(!isOpen()));
   navLinks.forEach((a) => a.addEventListener('click', () => setMenu(false)));
+  $('.nav__foot a').addEventListener('click', () => setMenu(false));
+  /* Tab stays inside the bar and the menu while it's open. */
+  nav.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' || !isOpen()) return;
+    const stops = $$('a, button', nav).filter((el) => el.offsetParent !== null);
+    const first = stops[0];
+    const last = stops[stops.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  /* A flick upwards on the menu closes it. */
+  let flickY = null;
+  menu.addEventListener('touchstart', (e) => { flickY = menu.scrollTop <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+  menu.addEventListener('touchend', (e) => {
+    if (flickY !== null && flickY - e.changedTouches[0].clientY > 90 && menu.scrollHeight <= menu.clientHeight + 1) setMenu(false);
+    flickY = null;
+  }, { passive: true });
   $('.brand').addEventListener('click', () => setMenu(false));
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && nav.classList.contains('is-open')) {
@@ -256,7 +282,7 @@
   if ('ResizeObserver' in window) new ResizeObserver(sizeField).observe(hero);
   else window.addEventListener('resize', sizeField);
   if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => { field.seen = entry.isIntersecting; syncField(); }).observe(hero);
+    new IntersectionObserver(([entry]) => { field.seen = entry.isIntersecting; syncField(); }, { rootMargin: '-90px 0px 0px 0px' }).observe(hero);
   }
   document.addEventListener('visibilitychange', syncField);
   reduceMotion.addEventListener('change', syncField);
@@ -281,6 +307,7 @@
     queued = false;
     const vh = window.innerHeight;
     nav.classList.toggle('is-stuck', window.scrollY > 8);
+    nav.style.setProperty('--read', clamp(window.scrollY / Math.max(1, root.scrollHeight - vh)).toFixed(4));
 
     /* 1. Stripe bands: --t goes 0 to 1 while a band crosses the viewport. */
     if (!reduceMotion.matches) {
@@ -309,6 +336,14 @@
     if (tour.dataset.step !== String(step)) tour.dataset.step = String(step);
     rail.style.setProperty('--p', progress.toFixed(4));
   }
+  /* The layers are also buttons: tap one to jump to its step. */
+  $$('.layer', tour).forEach((layer, i) => layer.addEventListener('click', () => {
+    const figure = tour.firstElementChild.getBoundingClientRect();
+    const pinnedTop = figure.width > tour.clientWidth * 0.9;
+    const offset = pinnedTop ? figure.bottom + 6 : window.innerHeight * 0.32;
+    window.scrollTo({ top: window.scrollY + steps[i].getBoundingClientRect().top - offset, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+  }));
+
   function queueScroll() {
     if (queued) return;
     queued = true;
